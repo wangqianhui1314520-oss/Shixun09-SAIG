@@ -1,0 +1,5 @@
+{
+  "use_regions": true,
+  "retrieval": "hybrid",
+  "vision_review": true
+}

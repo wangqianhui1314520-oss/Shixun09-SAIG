@@ -1,0 +1,39 @@
+﻿江岸 08  ｜  第三方模型、运行库与样本说明
+====================================================
+模型、代码与依赖的许可彼此独立。下列链接仅供来源核对，应用运行时不访问网络。
+
+1. Qwen 团队 · Qwen3-VL-4B-Instruct-GGUF
+   Apache License 2.0（本目录 Qwen-Apache-2.0.txt），原发布者量化模型，未再训练或修改权重。
+   https://github.com/QwenLM/Qwen3-VL
+   https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF
+   下载源：https://modelscope.cn/models/Qwen/Qwen3-VL-4B-Instruct-GGUF
+   Qwen3VL-4B-Instruct-Q4_K_M.gguf
+   SHA256 66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a
+   mmproj-Qwen3VL-4B-Instruct-F16.gguf
+   SHA256 256f3a43bd4205ffef48d6b92715e1e70b5b0e9aef06522584967513a9985331
+
+2. ggml-org · llama.cpp b13435（Win x64 Vulkan / CPU）
+   https://github.com/ggml-org/llama.cpp/releases/tag/b13435
+   MIT（本目录 llama-MIT.txt），含 LLVM OpenMP（bin/LICENSE-LLVM-OpenMP）。
+   发布包 llama-b13435-bin-win-vulkan-x64.zip
+   SHA256 3944d9c22ea564b768eff65086dd701686912b9d4c4f88306dff6fe9c35fffc4
+   分发推理服务及关联动态库，未修改二进制文件。未使用云模型、云推理 API 或人脸识别库。
+
+3. 离线应用运行环境
+   CPython 3.14.7 x64：runtime/LICENSE.txt。SQLite 3.50.4：public domain。
+   FastAPI 0.141.1 (MIT)，Uvicorn 0.41.0 (BSD-3-Clause)，Pillow 12.3.0 (MIT-CMU)。
+   完整版本表、许可证位置见 runtime/VERSIONS.md 和 runtime/packages/*dist-info/。
+   前端为本地 HTML、CSS、JavaScript 与内嵌 SVG。字体使用用户系统字体；浏览器和显卡驱动由本机提供。
+
+4. 图像与自测
+   JA08 Synthetic Scenes：项目自行以 OpenAI image_gen 生成的 60 张静态样本。
+   未引入第三方公开图集或真实监控。来源和生成记录见 samples/来源与测试约定.md 及 prompts.txt。
+   盲测请使用另备、获准使用的图片。清单中的分组仅用于评估，不作为模型输入或推理输出。
+
+5. v2.0 定位器、推理库及额外测试素材
+   Grounding DINO Tiny（IDEA Research；onnx-community 量化转换），Apache-2.0。
+   固定仓库、模型版本、SHA-256 及改动说明见 Grounding-DINO-NOTICE.txt。
+   ONNX Runtime 1.31.0 CPU (MIT)；NumPy 2.5.2 (BSD-3-Clause) 等分发说明见 runtime/VERSIONS.md、
+   runtime/packages/onnxruntime/ 和相应 dist-info 目录。本应用使用本地模型文件，不使用云推理。
+   tests/challenge、tests/holdout、tests/unseen 各 16 张为额外 AI 合成测试素材，来源和标注见各目录。
+   其中 holdout 已用于开发回归；本次版本对比独立样本为 unseen。

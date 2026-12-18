@@ -1,0 +1,33 @@
+江岸 08 ｜ Grounding DINO Tiny ONNX 来源与许可
+================================================
+
+原模型：IDEA Research · Grounding DINO Tiny
+  https://github.com/IDEA-Research/GroundingDINO
+  https://huggingface.co/IDEA-Research/grounding-dino-tiny
+
+ONNX 转换与量化版本：onnx-community/grounding-dino-tiny-ONNX
+  https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX
+  固定版本：ff690b0a8050566c290287545bd059350f3e9096
+  原模型和上述 ONNX 模型卡均标注 Apache License 2.0。
+  许可证全文见本目录 Qwen-Apache-2.0.txt（同一 Apache 2.0 标准全文）。
+  https://www.apache.org/licenses/LICENSE-2.0
+
+本项目使用上游已经量化的 UINT8 模型，未训练、微调或改动权重内容。
+  原文件：onnx/model_quantized.onnx
+  https://huggingface.co/onnx-community/grounding-dino-tiny-ONNX/blob/ff690b0a8050566c290287545bd059350f3e9096/onnx/model_quantized.onnx
+  安装位置：models/grounding-dino-tiny/model.onnx（仅更名）
+  大小：203824675 字节
+  SHA-256：70bf2d3310d1ae73769c96a71e00cbf2861eb33a1f4d97d84a108a7bf02c03c9
+  同一版本附带 config.json、preprocessor_config.json、special_tokens_map.json、
+  tokenizer.json、tokenizer_config.json 和 vocab.txt，原样保存。
+
+从项目根目录运行：
+  runtime\python.exe -X utf8 -s -B tools\fetch_grounding.py --check
+    只在本地校验 7 个文件的大小和 SHA-256，不联网。
+  runtime\python.exe -X utf8 -s -B tools\fetch_grounding.py
+    缺失时通过 https://hf-mirror.com 下载，支持中断续传；传输的是模型文件。
+  runtime\python.exe -X utf8 -s -B tools\fetch_grounding.py --source hf
+    缺失时直接从 Hugging Face 下载。两个来源采用相同的固定版本与摘要。
+
+以上网络访问只用于准备缺失的模型文件。正常检测采用本地 ONNX Runtime 推理，
+不会将图片发送至模型托管站。位置框仅用于辅助核验，不代表识别出人物身份。
