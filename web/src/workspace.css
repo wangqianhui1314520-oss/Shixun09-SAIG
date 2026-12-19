@@ -204,3 +204,9 @@ time{color:#65758e;font:13px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabu
 footer{display:flex;align-items:center;justify-content:center;gap:5px;min-height:72px;color:#77859b;font-size:12.5px}
 .spin{animation:rotation .9s linear infinite}
 @keyframes rotation{to{transform:rotate(360deg)}}
+
+/* —— 深色主题（html[data-theme="dark"]）：默认浅色；深色采用反相滤镜方案，图片/画布二次反相保持原色 —— */
+.theme-toggle{position:fixed;top:10px;right:14px;z-index:9999;padding:5px 12px;border-radius:999px;border:1px solid #c9d5e6;background:#fff;color:#1d3557;font:12px/1.4 inherit;cursor:pointer;box-shadow:0 2px 6px rgba(20,40,80,.08)}
+html[data-theme="dark"]{color-scheme:dark;background:#101722}
+html[data-theme="dark"] body{background:#f4f4f4;filter:invert(.93) hue-rotate(180deg)}
+html[data-theme="dark"] body img,html[data-theme="dark"] body canvas,html[data-theme="dark"] body video,html[data-theme="dark"] .theme-toggle{filter:invert(1) hue-rotate(180deg)}
