@@ -10,20 +10,16 @@ from fastapi.responses import JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import indexing as ix, storage as s, vision_review
+from . import indexing as ix, storage as s
 from .query import parse_csv
 from .service import Search, Review, Export, search, create_export
 
 @asynccontextmanager
 async def lifespan(app):
     s.init()
-    vision_review.start()
     thread=threading.Thread(target=ix.initialize, name="load-local-models",daemon=True)
     thread.start()
-    try:
-        yield
-    finally:
-        vision_review.bridge.stop()
+    yield
 
 app=FastAPI(title="视寻 AI",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost","testserver"])
@@ -37,7 +33,7 @@ async def local_only(req:Request,call_next):
     if not length.isdecimal() or int(length)>1024**3+4*1024**2:
         return JSONResponse({"detail":"单批图片总量不可超过 1 GB"},413)
     response=await call_next(req)
-    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; connect-src 'self'; base-uri 'self'; form-action 'self'"
+    response.headers["Content-Security-Policy"]="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self' http://127.0.0.1:19000; connect-src 'self'; base-uri 'self'; form-action 'self'"
     response.headers["Cache-Control"]="no-store"
     response.headers["Cross-Origin-Resource-Policy"]="same-site"
     response.headers["X-Content-Type-Options"]="nosniff"
@@ -54,7 +50,7 @@ async def invalid_input(req,err):
 
 @app.get("/api/state")
 def state():
-    return dict(ix.snapshot(),edition="shixun09-competition",vision_device=vision_review.bridge.device)
+    return ix.snapshot()
 
 @app.post("/api/search")
 def find(request:Search):

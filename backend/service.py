@@ -10,12 +10,11 @@ from uuid import uuid4
 from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field
-from . import storage as s, engine, vision_review
+from . import storage as s, engine
 from .query import parse_query
 
 class Search(BaseModel):
     batch_id: int
-    deep_review: bool=False
     broad: bool=False
     query: str=Field(default="", max_length=300)
     camera_id: str=Field(default="", max_length=100)
@@ -91,12 +90,8 @@ def search(req: Search, config_path=s.ROOT/"settings.json"):
     pool_total=strict_total=total
     targets=[]
     suggestions=[]
-    review={}
-    enhancement=None
-    note=engine.review_note(q)
     if rows and q:
-        settings=json.loads(config_path.read_text(encoding="utf-8-sig"))
-        use_regions=settings["use_regions"]
+        use_regions=json.loads(config_path.read_text(encoding="utf-8-sig"))["use_regions"]
         offsets=[0]
         mats=[]
         boxes=[]
@@ -111,44 +106,32 @@ def search(req: Search, config_path=s.ROOT/"settings.json"):
             boxes.append(json.loads(r["boxes"]) if use_regions else [None])
             paths.append(s.asset_path(r, True))
             offsets.append(offsets[-1]+len(a))
-        ranked=engine.rank(q,np.concatenate(mats),offsets,boxes,paths,
-                           hybrid=settings.get("retrieval")=="hybrid")
-        if req.deep_review and settings.get("vision_review",False):
-            ranked,explained,enhancement=vision_review.refine(q,ranked,paths,tic,req.deep_review)
-            review={rows[i]["id"]:reason for i,reason in explained.items()}
-            if engine.negative_query(q) and enhancement["state"]=="used":
-                note="已按画面复核主体，排除条件仍需人工确认。"
-        elif settings.get("vision_review",False):
-            enhancement=vision_review.status("skipped","快速检索 · 可按需深度复核。")
-        else:
-            enhancement=vision_review.status("off","仅使用基础检索。")
-        priority=sorted((i for i,r in enumerate(ranked) if r[2]),
-                        key=lambda i:-ranked[i][0])[:5]
-        strict_total=len(priority)
+        ranked=engine.rank(q,np.concatenate(mats),offsets,boxes,paths)
+        strict_total=sum(1 for _,_,passed in ranked if passed)
         if not req.broad and first==0 and not strict_total:
-            # Reuse the very same filtered snapshot. No second query, no weak rows
-            # counted as matches, and no stale metadata after a review or switch.
+            # Reuse the very same filtered snapshot. No second query. Weak rows
+            # are still never counted as strict matches (strict_total stays 0),
+            # but the first page now lists them with match="weak" so the API and
+            # the page show the same top-5 human-review candidates.
             best=sorted(range(len(rows)),key=lambda i:ranked[i][0],reverse=True)[:5]
             suggestions=[(rows[i],None,"weak") for i in best]
-        order=list(priority)
-        if req.broad:
-            order.extend(sorted((i for i in range(len(rows)) if i not in priority),
-                                key=lambda i:-ranked[i][0]))
-        total=len(order)
-        for i in order[first:first+req.size]:
-            score,region,passed=ranked[i]
-            match="ranked" if passed=="ranked" else ("strong" if passed else "weak")
-            if match=="ranked":
-                review.setdefault(rows[i]["id"],"语义相关线索，需核对画面中的物品、动作及各自归属。")
-            targets.append((rows[i],boxes[i][region] if passed else None,match))
+            targets=list(suggestions[:req.size])
+            total=len(targets)
+        else:
+            order=[i for i,(_,_,passed) in enumerate(ranked) if passed or req.broad]
+            order.sort(key=lambda i:(ranked[i][2],ranked[i][0]),reverse=True)
+            total=len(order)
+            for i in order[first:first+req.size]:
+                score,region,passed=ranked[i]
+                targets.append((rows[i],boxes[i][region] if passed else None,"strong" if passed else "weak"))
     else:
         targets=[(r,None,None) for r in rows]
     fields=("id","captured_at","camera_id","camera_name","width","height")
     def items(group):
         return [dict({k:r[k] for k in fields},reviewed=bool(r["reviewed"]),box=box,
-                     ref=f"SX_{r['id']:06d}",match=match,evidence=review.get(r["id"],"")) for r,box,match in group]
+                     ref=f"SX_{r['id']:06d}",match=match) for r,box,match in group]
     return dict(items=items(targets),total=total,pool_total=pool_total,strict_total=strict_total,
-                suggestions=items(suggestions),review_note=note,enhancement=enhancement,
+                suggestions=items(suggestions),review_note=engine.review_note(q),
                 negative=engine.negative_query(q),elapsed_ms=round((perf_counter()-tic)*1000,1),parsed=filters)
 
 class Review(BaseModel):

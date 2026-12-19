@@ -36,8 +36,8 @@ class Verifier:
     def _vision(self, views):
         # A thumbnail's path contains its content hash. A crop is part of its key.
         missing = list(dict.fromkeys(view for view in views if view not in self.cache))
-        for i in range(0, len(missing), 2):
-            batch = missing[i:i+2]
+        for i in range(0, len(missing), 4):
+            batch = missing[i:i+4]
             pixels = self.processor.image_processor(
                 images=[self._image(v) for v in batch], return_tensors="pt"
             ).pixel_values.to(self.device, self.dtype)
@@ -47,7 +47,7 @@ class Verifier:
         features = [self.cache[v] for v in views]
         for view in views:
             self.cache.move_to_end(view)
-        while len(self.cache) > 32:
+        while len(self.cache) > 56:
             self.cache.popitem(last=False)
         return features
 

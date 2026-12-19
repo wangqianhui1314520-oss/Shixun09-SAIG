@@ -42,7 +42,7 @@ def load() -> None:
             return
         for folder in ("siglip2", "rtdetr"):
             if not (_MODELS / folder / "model.safetensors").is_file():
-                raise RuntimeError(f"缺少 {folder} 权重，请运行环境自检。")
+                raise RuntimeError(f"缺少 {folder} 权重，请检查 models 目录（tools/model_files.py）。")
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
         os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -158,8 +158,6 @@ _WEAR = {
 }
 _CARRY = {
     "手袋": "handbag", "箱子": "suitcase", "旅行箱": "suitcase",
-    "纸盒": "cardboard box", "纸箱子": "cardboard box", "包裹": "parcel",
-    "文件夹": "folder", "扇子": "fan", "圆扇": "round fan", "水壶": "water bottle",
     "塑料袋": "plastic bag", "纸箱": "cardboard box", "鲜花": "bouquet", "相机": "camera",
     "咖啡": "coffee cup", "咖啡杯": "coffee cup", "纸杯": "paper cup", "外带杯": "takeaway cup",
     "矿泉水": "water bottle", "气球": "balloon", "面包": "loaf of bread",
@@ -191,8 +189,7 @@ def negative_query(text):
     return bool(_NEGATION.search(text))
 
 
-_OBJECTS = {"小狗":"dog","狗":"dog","犬":"dog","柯基":"dog","金毛":"dog","柴犬":"dog","拉布拉多":"dog",
-            "哈士奇":"dog","泰迪犬":"dog","牧羊犬":"dog","小猫":"cat","猫":"cat","雨伞":"umbrella","伞":"umbrella",
+_OBJECTS = {"小狗":"dog","狗":"dog","犬":"dog","小猫":"cat","猫":"cat","雨伞":"umbrella","伞":"umbrella",
             "行李箱":"suitcase","拉杆箱":"suitcase","自行车":"bicycle","单车":"bicycle","汽车":"car"}
 _NUMS = dict(zip("一二两三四五六七八九十", (1,2,2,3,4,5,6,7,8,9,10)))
 _COUNT = re.compile(r"(?<![0-9一二两三四五六七八九十])([1-9]\d?|[一二两三四五六七八九十])(?:只|条|辆|把|个|台)"
@@ -245,9 +242,6 @@ def _attributes(text: str) -> list[str]:
         text = text[:bagged_bread.start()] + text[bagged_bread.end():]
     text = re.sub(r"背(?:着|了)?(?:一?[只个])?([黑蓝绿红灰白橙黄紫粉棕]{0,2}色?的?)包", r"\1双肩包", text)
     text = re.sub(r"([黑蓝绿红灰白橙黄紫粉棕])色?的?衣服", r"\1色上衣", text)
-    # Normalize postposed colours before building auxiliary English clauses.
-    text = re.sub(r"("+"|".join(sorted(_ITEMS,key=len,reverse=True))+
-                  r")(?:是|为|呈)(" + _COLOR + r")色的?",r"\2色\1",text)
     for color, other, texture, item in _PATTERN.findall(text):
         if not color and not texture and item in _SMALL and item not in ("伞", "包", "帽"):
             continue
@@ -265,9 +259,7 @@ def _attributes(text: str) -> list[str]:
             "an " if noun[0] in "aeiou" else "a "
         )
         attributes.append(f"{action} {article}{noun}")
-    if re.search("手推车|小推车|平板车|推货车|购物车",text):
-        attributes.append("pushing a cart")
-    elif re.search(r"推(?:着)?(?:一辆)?(?:自行车|单车|车)", text) and not re.search("婴儿车|童车|手推车", text):
+    if re.search(r"推(?:着)?(?:一辆)?(?:自行车|单车|车)", text) and not re.search("婴儿车|童车|手推车", text):
         attributes.append(PUSH)
     elif re.search(r"骑(?:着)?(?:一辆)?(?:自行车|单车|车)", text):
         attributes.append(RIDE)
@@ -429,13 +421,8 @@ def _rank(query, matrix, offsets, boxes, paths):
     if not parts:
         return results
 
-    return confirm(query, parts, captions, ordered, results)
-
-
-def confirm(query, parts, captions, ordered, results, limit=12):
-    """BLIP evidence on a bounded shortlist. The caller owns the result list."""
-    global _verifier
-    shortlist = [c for c in ordered if c[0] >= .072][:limit]
+    # No minimum number of results. Weak candidates stay available in broad mode.
+    shortlist = [c for c in ordered if c[0] >= .072][:12]
     if not shortlist:
         return results
     if _verifier is None:
@@ -522,7 +509,7 @@ def _verify_counts(query, paths, results):
     return results
 
 
-def rank(query, matrix, offsets, boxes, paths, *, hybrid=False):
+def rank(query, matrix, offsets, boxes, paths):
     """Return (score, local box index, passed) in the original SQL row order."""
     if not paths:
         return []
@@ -533,18 +520,11 @@ def rank(query, matrix, offsets, boxes, paths, *, hybrid=False):
     query = query.strip().lower()
     # Cache only immutable scores, never objects with id, review status or metadata.
     # Paths are content-addressed. Order and layout are part of the key.
+    key = (query, tuple(paths), tuple(offsets))
     with _LOCK:
-        lite = False
-        if hybrid:
-            from .retrieval import memory_mode, multi_view
-            lite = memory_mode()
-        key = (query, tuple(paths), tuple(offsets), hybrid, lite)
         if key not in _rank_cache:
             load()
-            if hybrid:
-                scored = multi_view(query, matrix, offsets, boxes, paths, lite=lite)
-            else:
-                scored = _rank(query, matrix, offsets, boxes, paths)
+            scored = _rank(query, matrix, offsets, boxes, paths)
             _rank_cache[key] = _verify_counts(query, paths, scored)
         _rank_cache.move_to_end(key)
         while len(_rank_cache) > 24:

@@ -16,14 +16,13 @@ from .query import metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo_images"
-_LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home())
-DATA = Path(os.environ.get("SHIXUN_DATA") or _LOCAL / "Shixun09" / "competition").resolve()
-EXPORTS = DATA / "exports"
+DATA = Path(os.environ.get("SHIXUN_DATA", ROOT / "data")).resolve()
+EXPORTS = DATA / "exports" if "SHIXUN_DATA" in os.environ else ROOT / "exports"
 ASSETS = DATA / "assets"
 STAGING = DATA / "staging"
 DB = DATA / "catalog.sqlite3"
 LOCK = threading.RLock()
-EXTS = {".jpg", ".jpeg", ".webp", ".bmp", ".png", ".avif", ".gif", ".tif", ".tiff"}
+EXTS = {".jpg", ".jpeg", ".webp", ".bmp", ".png"}
 MAX_FILE = 25 * 1024**2
 MAX_PIXELS = 36_000_000
 
@@ -86,9 +85,7 @@ def check_batch(c, bid):
 
 def info(c):
     batches = []
-    for b in c.execute("""SELECT b.*, count(i.id) AS count,
-            count(CASE WHEN i.captured_at='' THEN 1 END) AS missing_time,
-            count(CASE WHEN i.camera_id='' THEN 1 END) AS missing_camera FROM batches b
+    for b in c.execute("""SELECT b.*, count(i.id) AS count FROM batches b
             LEFT JOIN images i ON i.batch_id=b.id GROUP BY b.id ORDER BY b.id DESC"""):
         cams = [dict(row) for row in c.execute("""SELECT camera_id AS id, max(camera_name) AS name
             FROM images WHERE batch_id=? AND camera_id<>'' GROUP BY camera_id ORDER BY camera_id""", (b["id"],))]
@@ -136,37 +133,20 @@ def _save(im, path):
 
 def _decode(path):
     try:
-        with Image.open(path,formats=["JPEG","PNG","WEBP","BMP","AVIF","GIF","TIFF"]) as src:
-            if (getattr(src,"is_animated",False) or getattr(src,"n_frames",1)!=1
-                    or src.width*src.height>MAX_PIXELS or min(src.size)<12):
+        with Image.open(path,formats=["JPEG","PNG","WEBP","BMP"]) as src:
+            if getattr(src,"is_animated",False) or src.width*src.height>MAX_PIXELS or min(src.size)<12:
                 raise ValueError("仅支持 12 像素以上、3600 万像素以内的静态图片")
             try:
                 exif = str(src.getexif().get_ifd(34665).get(36867) or src.getexif().get(36867) or "")
             except (KeyError,TypeError,ValueError,SyntaxError,OSError):
                 exif = ""
             return _rgb(src), exif
-    except (UnidentifiedImageError,Image.DecompressionBombError,OSError,SyntaxError,EOFError,OverflowError) as exc:
+    except (UnidentifiedImageError,Image.DecompressionBombError,OSError,SyntaxError) as exc:
         raise ValueError("图片损坏或格式不支持") from exc
-
-def _encoded(im, path, digest, engine):
-    # Precompute ONLY the immutable, bundled example pictures. On replacement,
-    # model change or cache damage, transparently use the regular encoder.
-    cache = DEMO / (engine.VERSION + ".npz")
-    if path.parent == DEMO and cache.is_file():
-        try:
-            with np.load(cache, allow_pickle=False) as f:
-                matrix = f[digest]
-                rects = f[digest + "_boxes"]
-                if (matrix.shape == (len(rects)+1, engine.DIM) and rects.shape[1:] == (4,)
-                        and np.isfinite(matrix).all() and np.all((0 <= rects) & (rects <= 1))):
-                    return matrix, [None] + rects.tolist()
-        except (ValueError, KeyError, OSError, EOFError, IndexError):
-            pass
-    return engine.encode_image(im)
 
 def prepare(filename, path, row, defaults, engine):
     if Path(filename).suffix.lower() not in EXTS or not 0 < path.stat().st_size <= MAX_FILE:
-        raise ValueError("仅支持 25 MB 以内的静态 JPG、PNG、WebP、BMP、AVIF、GIF、TIFF 图片")
+        raise ValueError("仅支持 25 MB 以内的 JPG / PNG / WebP / BMP 图片")
     digest = sha256(path.read_bytes()).hexdigest()
     key = sha256(filename.casefold().encode("utf-8")).hexdigest()
     im,exif = _decode(path)
@@ -177,7 +157,7 @@ def prepare(filename, path, row, defaults, engine):
     with db() as c:
         a = c.execute("SELECT digest,version,ext FROM assets WHERE digest=?", (digest,)).fetchone()
     if not (a and a["version"]==engine.VERSION and all(asset_path(a,t).is_file() for t in (True,False))):
-        matrix,boxes = _encoded(im,path,digest,engine)
+        matrix,boxes = engine.encode_image(im)
         assert len(matrix)==len(boxes)>0 and np.isfinite(matrix).all()
         features = np.ascontiguousarray(matrix,dtype="<f4").tobytes()
         # Lossless full-resolution RGB copy; no original filename, EXIF, GPS or author tags.

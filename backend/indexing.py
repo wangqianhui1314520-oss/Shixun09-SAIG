@@ -2,7 +2,7 @@
 import logging
 import shutil
 import threading
-from time import perf_counter, sleep
+from time import perf_counter
 from uuid import uuid4
 from . import engine, storage as s
 from .query import parse_csv
@@ -21,13 +21,6 @@ def snapshot():
 
 def initialize():
     try:
-        from .vision_review import enough_commit
-        while not enough_commit(2.2):
-            with gate:
-                status.update(error="本机内存余量偏低。请关闭闲置的大型程序，稍后自动重试。")
-            sleep(4)
-        with gate:
-            status.update(error="")
         engine.load()
         with gate,s.db() as c:
             status.update(device=engine.device_name(),ready=True,error="")

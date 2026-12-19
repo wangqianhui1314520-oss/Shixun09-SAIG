@@ -1,69 +1,7 @@
-<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8">
-<title>视寻 AI · 一句话查抓拍图片｜09 项目说明</title>
-<style>
-@page{size:A4;margin:0}
-*{box-sizing:border-box}
-:root{color:#152643;font:15px/1.55 "Microsoft YaHei",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{width:210mm;margin:0 auto;background:white}
-main{padding:39px 46px 26px}
-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px;border-bottom:2px solid #183868}
-.brand{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:700}
-.brand img{width:32px}
-.tag{color:#1359c3;letter-spacing:1px;font-size:14px;font-weight:bold}
-h1{font-size:32px;letter-spacing:.5px;line-height:1.35;margin:21px 0 7px}
-p{margin:6px 0;color:#354765}
-.sub{font-size:16px;margin-bottom:19px}
-.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;background:#122546;color:white;border-radius:12px;padding:17px 0}
-.metrics div{padding:0 22px;border-left:1px solid #435981}
-.metrics div:first-child{border:0}
-.metrics strong{font-size:33px;font-family:Arial,sans-serif;line-height:1.14}
-.metrics span{display:block;margin-top:4px;color:#dcE9ff;font-size:13px}
-.metrics .pass{color:#70efcf}
-h2{font-size:18px;line-height:1.35;margin:21px 0 9px;display:flex;gap:10px;align-items:center}
-h2 b{font:700 14px Arial;color:#1559d1}
-table{border-collapse:collapse;font-size:14px;width:100%;text-align:left}
-td,th{padding:7px 9px;border-bottom:1px solid #dce4ef}
-th{background:#edf3fb;color:#203e6e}
-td:last-child,th:last-child{text-align:right}
-small{display:block;color:#506480;font-size:13px;line-height:1.55;margin-top:9px}
-.process{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.process div{background:#f0f5fc;border-radius:8px;padding:11px 14px;font-size:14px}
-.process b{color:#144daa;font-size:15px}
-.process p{margin-bottom:0}
-.rule{border-left:4px solid #008772;padding:5px 0 5px 13px;color:#13554f;background:#ecfaf7;font-size:14px;margin-top:13px}
-footer{margin-top:19px;border-top:1px solid #d6dfed;padding-top:10px;font-size:12px;color:#52647e;display:flex;justify-content:space-between}
-</style>
-<main>
-<header><div class="brand"><img alt="" src="../web/dist/mark.svg">视寻 AI</div><span class="tag">赛道 1　/　09　·　本地离线版</span></header>
-<h1>用一句话查抓拍图片</h1>
-<p class="sub">导入静态图片，用中文描述衣着、物品、动作或场景，查看最多五张优先结果。</p>
-<div class="metrics">
-<div><strong class="pass">8 / 10</strong><span>新图盲测 · 默认前五命中</span></div>
-<div><strong>8.34 s</strong><span>首轮最慢查询 · 上限 30 秒</span></div>
-<div><strong>78 / 80</strong><span>已知正例回归 · 前五命中</span></div>
-</div>
-<h2><b>01</b> 换图自测与漏检</h2>
-<p>封存 22 张新合成图及 10 条正例描述，答案不进检索库。8 条首次即排第一，超过 7/10 的自测线；2 条仅进入弱相关区，按漏检计。另测 2 条无目标描述，1 条误返。</p>
-<small>首轮导入建库 43.84 秒，查询中位 1.86 秒。调整内存管理后，同组复测仍为 8/10，建库 29.81 秒、最长查询 6.02 秒。计时从发出请求至收到响应，不含启动与建库。回归反例 25 条中 24 条空返。<br>数据为本机合成图测试，不代表任意现场图片的准确率。遮挡、颜色、复杂关系及否定条件需重点核对。</small>
-<h2><b>02</b> 离线检索与模型授权</h2>
-<table>
-<tr><th>预训练模型 · 未做本地微调</th><th>职责</th><th>许可</th></tr>
-<tr><td>SigLIP 2 Base / 16-224</td><td>中文整图与局部图文排序</td><td>Apache-2.0</td></tr>
-<tr><td>RT-DETR R18vd</td><td>提取单图区域、估计物件数</td><td>Apache-2.0</td></tr>
-<tr><td>BLIP-ITM Base COCO</td><td>为靠前候选提供图文证据</td><td>BSD-3-Clause</td></tr>
-<tr><td>Grounding DINO Tiny</td><td>按需定位可见物品</td><td>Apache-2.0</td></tr>
-<tr><td>Qwen3-VL-4B-Instruct Q4_K_M</td><td>按需复核少量前排画面</td><td>Apache-2.0</td></tr>
-</table>
-<small>默认快速检索无需启动千问。检索分数仅用于排序，不是命中概率。模型来源和许可见 licenses/MODELS.md。</small>
-<h2><b>03</b> 现场演示</h2>
-<div class="process">
-<div><b>导入和筛选</b><p>双击“一键启动.bat”，新建批次并拖入图片。时间和摄像头先筛选，再按画面检索。可用 metadata.csv 补录，未知字段不猜测。</p></div>
-<div><b>核对和导出</b><p>点开图片人工复核。单张导出全尺寸 PNG，多选导出 ZIP 和清单。已实测换图、组合筛选、复核标记与下载内容。</p></div>
-</div>
-<small>实测：Windows x64，i7-12700H，16 GB RAM，CPU 检索，Chrome。建议 SSD 和 16 GB 以上内存。<br>安装包含运行环境与权重，复制到本机后离线运行。可选千问复核建议另留内存与显存。</small>
-<div class="rule">仅在本机处理，不上传图片。不做人脸识别或身份比对，不输出身份信息，不自动定性或处置。</div>
-<footer><span>视寻 AI　/　09 竞赛版　　　　2026.12.18</span><span>运行入口：一键启动.bat　　1 / 1</span></footer>
-</main>
-</html>
+<!doctype html><meta charset=utf-8><title>视寻 AI · 一句话查图</title><style>@page{size:A4;margin:14mm}body{font:15px/1.65 'Microsoft YaHei';color:#153341;margin:0}header,h3{color:#087160;font-weight:bold}h1{font-size:31px;margin:4px 0 12px}section{display:flex;background:#e7f5f2;padding:13px;margin:12px 0}div{width:33%;text-align:center}b{font-size:23px;display:block}img{width:100%;height:314px;object-fit:contain;background:#f2f6f7}h3{font-size:17px;margin:12px 0 0}footer{margin-top:16px;border-top:1px solid #87bfb6;padding-top:10px;font-size:13px}</style>
+<header>SAIG　/　T01　/　#09　　　　OFFLINE　·　静态图片</header><h1>视寻 AI · 一句话查图</h1>
+<img src="screens/02-中文检索.png"><section><div><b>10 / 10</b>开发集 Hit@5</div><div><b>11.39 秒</b>最慢查询 API</div><div><b>60.51 秒</b>建库单独计时</div></section>
+<h3>现场操作</h3>导入图片 → 新建批次 → 选择 demo_swap 或合规新图。输入“下午 3 点后穿红外套的人”，调整时间段和摄像头，打开候选核对原图，再手动标记并导出 PNG 或含清单的 ZIP。
+<h3>方法与许可</h3>本地预训练 SigLIP 2 图文检索、RT-DETR R18 局部检测（均 Apache-2.0），BLIP-ITM 复查候选（BSD-3-Clause）。无微调，许可详见 licenses/MODELS.md。整图和局部同时比对，弱相关预览不计命中。
+<h3>合成自测 · 非导师盲测</h3>27 张 AI 合成演示图，10 条固定开发描述，各条默认前五至少含一张参考图。最慢值为 API 时间，不含启动、建库、渲染。原始记录 docs/检索自测结果.csv。多人遮挡、复杂否定语句易误排。
+<footer>Windows 10/11 x64　·　建议 4 核 CPU、16 GB 内存、Chrome/Edge　·　双击「一键启动.bat」<br>限授权静态图，不使用真实监控，不做人脸识别或身份判断；所有候选只提示，由人工复核。</footer>

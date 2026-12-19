@@ -318,14 +318,7 @@ def metadata(filename: str, exif_time: str, row: dict, defaults: dict) -> dict:
                 None, "", result["camera_name"]
             ):
                 continue
-            try:
-                result[key] = _timestamp(value) if key == "captured_at" else value
-            except ValueError:
-                # Malformed camera clocks should not make the image unsearchable.
-                # Keep explicit CSV fields and manual batch inputs strict.
-                if fields is row or fields is defaults:
-                    raise
-                continue
+            result[key] = _timestamp(value) if key == "captured_at" else value
             if source not in sources:
                 sources.append(source)
     result["metadata_source"] = "、".join(sources) or row.get("metadata_source") or ""
