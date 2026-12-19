@@ -1,3 +1,53 @@
+
+# 视寻 AI · 离线图片检索（SAIG 2026 · #09）
+
+> 本机离线「用一句中文找图」：SigLIP 2 中文检索 + RT-DETR 局部 + BLIP-ITM 核验。
+
+## 一、评委速览
+
+| 检查项 | 状态 | 说明 |
+| --- | --- | --- |
+| 📱 手机适配 | ✅ 达标 | `web/src/mobile.css` 专门移动端适配 |
+| 🌗 白色 / 深色双主题 | ✅ 达标 | `web/public/theme.js` + 重建的 `web/dist`，右下角主题按钮（本轮已补） |
+| 🐙 提交到 GitHub | ✅ 达标 | 即本仓库（公开） |
+| 🧾 代码管理 | ✅ 达标 | Git 历史完整；含模型、运行时与前端源码 |
+| 🤖 AI 模型声明 | ✅ 已写明 | 三套预训练模型只做推理、不训练不微调：SigLIP 2（中文检索）、RT-DETR（局部提取）、BLIP-ITM（最多 12 个候选核验）；详见 `licenses/MODELS.md` |
+| 🖥️ 前后端分离 | ✅ 达标 | 前端 React/TS `web/src` → `web/dist`；后端 FastAPI `backend/` |
+| 🗄️ 数据库 | ✅ 达标 | SQLite（`backend/storage.py` 存索引与记录） |
+| 🎬 演示视频 | ⚠️ 无独立视频 | `docs/5分钟演示.md` 脚本 + `docs/screens/` 5 张截图 + `docs/检索自测结果.csv` |
+
+> 说明：`models/siglip2` 与 `models/blip` 中超出 GitHub 单文件 100 MiB 限制的权重可用 `补全模型权重.cmd` 获取（README 有写）。
+
+## 二、项目亮点
+
+- **说人话找图**："穿红外套、背黑色双肩包的人"这类"动作＋物品"短句即可搜索；支持时间、点位筛选、原图复核与导出记录。
+- **弱相关兜底**（12-19 真实素材复测版）：严格结果为 0 时自动把弱相关前 5 名作为第一页候选（`match="weak"`）。
+- **全离线**：无需联网、API Key、系统 Python；只监听 127.0.0.1；ZIP 内含运行时与三套模型。
+- **自测公开**：`docs/检索自测结果.csv`、`test_matching.py` 等 6 个测试、`tools/evaluate.py` 评测脚本。
+
+## 三、文件清单与说明
+
+| 文件 / 目录 | 说明 |
+| --- | --- |
+| `README.md` | 本文件 + 原说明 |
+| `start.py` / `start.cmd` / `一键启动.bat` | 启动入口 |
+| `补全模型权重.cmd` | 下载/补全超出 GitHub 限制的模型权重 |
+| `settings.json` / `requirements.lock` | 运行配置 / 依赖锁定 |
+| `backend/` | FastAPI 后端：`app.py`（路由）、`engine.py`、`indexing.py`（建索引）、`query.py`（查询解析）、`service.py`、`storage.py`（SQLite）、`verifier.py`、`__init__.py` |
+| `web/` | 前端：`src/`（`main.tsx`、`workspace.tsx`、`api.ts`、`assistant.*`、`viewer.tsx`、`history.tsx`、`importer.tsx`、`guide.*`、`ui.tsx`、`mobile.css` 等 15 个）、`public/theme.js`、`dist/` 构建产物（含 `theme.js`）、`package.json` |
+| `models/` | 三套模型目录：`rtdetr/`、`siglip2/`、`blip/`（配置与权重） |
+| `demo_images/` | 28 张合成演示图 `SX001.png`–`SX028.png` |
+| `demo_swap/` | 9 张换图素材 `NEW01.png`–`NEW09.png` + `metadata.csv` |
+| `docs/` | `5分钟演示.md`、`一页说明.html/pdf`、`图片清单模板.csv`、`检索自测结果.csv`、`screens/` 5 张截图 |
+| `tests/` | `test_matching.py`、`test_query.py`、`test_review_queue.py`、`test_parse_extra.py` 等与 `cases.csv` 用例 |
+| `tools/` | `evaluate.py`（评测）、`fetch_weights.ps1`、`model_files.py`、`ui_test.py` |
+| `licenses/` | Apache-2.0、BLIP 许可与 `MODELS.md`（模型清单） |
+| `runtime/` | 便携 Python 3.12 运行时与依赖（约 1.9 万个文件） |
+
+---
+
+<!-- ===== 以下为原 README 正文 ===== -->
+
 # 视寻 AI · 方案 B
 
 **Windows 本机离线图片检索。** 先把 ZIP 完整解压到可写的短路径（如 D:\\Demo），再双击 **一键启动.bat**，不要在压缩软件里直接执行。若浏览器没有自动打开，手动访问 http://127.0.0.1:19009/ 。首次打开等待本地模型加载和演示图建库。停止服务请在启动窗口按 Ctrl+C；不要在建库过程中强制关机。再次启动会复用本地索引。
